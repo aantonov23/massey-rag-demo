@@ -1,0 +1,20 @@
+services:
+  dev:
+    image: massey-rag-demo:postgres
+    pull_policy: never
+    user: "${LOCAL_UID:?required}:${LOCAL_GID:?required}"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    environment:
+      PYTHONPATH: /code
+      DATABASE_URL: postgresql+psycopg://dev_reader:${DEV_PASSWORD:?required}@db/rag_dev
+    volumes:
+      - ./local_data:/corpus:ro
+      - ./src/massey_rag_demo:/code/massey_rag_demo:ro
+      - ./scripts/dev_app.py:/code/dev_app.py:ro
+    command: ["uvicorn", "dev_app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    ports: ["127.0.0.1:8002:8000"]
+    depends_on:
+      db:
+        condition: service_healthy

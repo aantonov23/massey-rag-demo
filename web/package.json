@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "@azure/static-web-apps-cli": "2.1.0",
+    "@huggingface/tokenizers": "0.2.0",
+    "onnxruntime-web": "1.31.1",
+    "playwright": "1.66.0"
+  },
+  "name": "massey-browser-search",
+  "private": true
+}

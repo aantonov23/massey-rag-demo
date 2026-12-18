@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Role search · Massey recruitment archive</title>
+<meta name="description" content="Search archived recruitment documents and open original PDFs at the relevant page. An independent portfolio demonstration.">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/mark.svg">
+<script type="module" src="/app.mjs"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/mark.svg" width="40" height="40" alt="">Role search</div>
+  <span>Independent portfolio demo</span>
+</header>
+<main>
+  <div class="eyebrow" id="stats">Recruitment archive</div>
+  <h1>Search the job archive</h1>
+  <p class="lede">Explore archived Massey University job descriptions and adverts. Follow a citation to the original PDF page.</p>
+  <form id="search" autocomplete="off">
+    <div class="entry">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <label for="query" class="sr">Keywords or a question</label>
+      <input id="query" type="search" placeholder="Keywords or a question" required maxlength="500" spellcheck="false">
+    </div>
+    <div class="actions">
+      <button value="keywords" disabled>Search keywords</button>
+      <button class="secondary" value="ask" disabled>Ask a question</button>
+    </div>
+  </form>
+  <p class="hint">Keyword search works instantly. Ask finds related passages by meaning and may download about 80 MB on first use.</p>
+  <div id="examples" hidden>
+    <h2>Try a question</h2>
+    <div id="prompts"></div>
+  </div>
+  <div id="feedback">
+    <p role="status" id="status">Loading the archive…</p>
+    <button type="button" id="clear" hidden>Clear results</button>
+  </div>
+  <section id="results" aria-label="Cited passages"></section>
+  <noscript>Enable JavaScript to search this archive.</noscript>
+</main>
+<footer>
+  <p>Search runs in your browser. Your questions stay on this device. Results are excerpts from the documents.</p>
+  <p>Independent demonstration, unaffiliated with Massey University. Archived roles may be closed. <a href="/notices.txt">Software licences</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,31 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: rag_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://postgres@127.0.0.1/rag_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.17"
+          python-version: "3.12"
+      - run: psql -h 127.0.0.1 -U postgres -d rag_test -c "CREATE ROLE rag_reader"
+      - run: uv sync --locked
+      - run: uv run --locked pytest
+      - run: node tests/browser-search.test.mjs
+      - run: uv run --locked ruff check .

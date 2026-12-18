@@ -1,0 +1,50 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: rag
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      READER_PASSWORD: ${READER_PASSWORD:?required}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d rag"]
+      interval: 3s
+      retries: 20
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    environment:
+      PGADMIN_DEFAULT_EMAIL: owner@example.org
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?required}
+    ports: ["127.0.0.1:5050:80"]
+    volumes:
+      - admin:/var/lib/pgadmin
+      - ./db/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+  migrate:
+    image: massey-rag-demo:postgres
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@db/rag
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    image: massey-rag-demo:postgres
+    pull_policy: never
+    ports: ["127.0.0.1:8001:8000"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://rag_reader:${READER_PASSWORD}@db/rag
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+volumes:
+  postgres:
+  admin:

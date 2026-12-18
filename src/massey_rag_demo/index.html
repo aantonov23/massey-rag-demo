@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en-NZ">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source finder · Massey RAG demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6ef;color:#173d39;font:17px/1.55 system-ui,sans-serif}
+main{max-width:790px;margin:auto;padding:5vh 22px}
+header,footer{font-size:.87rem;color:#47635e;padding:18px 0;border-bottom:1px solid #ccd5ca}
+header{display:flex;align-items:center;gap:12px;font-weight:650}
+svg{background:#16594f;color:white;border-radius:10px;padding:8px}
+h1{font:normal clamp(2.6rem,7vw,4.2rem)/1.08 Georgia,serif;letter-spacing:-.035em;margin:7vh 0 12px}
+form,article{padding:22px;background:white;border:1px solid #c7d3ca;border-radius:16px;margin:24px 0}
+textarea{display:block;width:100%;border:0;resize:vertical;font:inherit;color:inherit;padding:6px;margin:8px 0 18px}
+button{font:inherit;font-weight:600;border:1px solid #16594f;border-radius:9px;background:#16594f;color:white;padding:10px 20px;cursor:pointer;margin:4px 6px 4px 0}
+button+button{background:white;color:#16594f}
+button:disabled{opacity:.55}
+a{color:#005e55;font-weight:600}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #bd681e;outline-offset:3px}
+#examples{margin-top:14px;line-height:1.35}
+#examples button{background:#edf4ee;border-color:#ceded4;color:#17463d;font-size:.88rem;padding:7px 12px}
+#examples button:hover{background:#dcece2}
+#status{font-size:.95rem;color:#38584f}
+article p{white-space:pre-wrap}
+article{overflow-wrap:anywhere}
+small{display:block;color:#47635e}
+footer{border:0;margin-top:5vh}
+</style>
+<main>
+<header><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18M8 3v18M13 4l7 16"/></svg>Massey RAG demo</header>
+<h1>Find a source</h1>
+<p id="collection" hidden>Explore recruitment documents from Massey University. These archived job descriptions and adverts may include closed positions.</p>
+<p>Use <strong>Ask</strong> for close matches or <strong>Search</strong> for the nearest passages from approved public sources.</p>
+<form>
+<label for="query"><strong>Question or keywords</strong></label>
+<textarea id="query" rows="3" required maxlength="500" placeholder="What would you like to find?" autocomplete="off"></textarea>
+<button value="ask">Ask</button><button value="search">Search</button>
+<div id="examples" hidden>
+<small>Try a search</small>
+<button type="button">Geoscience lecturer</button>
+<button type="button">Equine internal medicine</button>
+<button type="button">Rotating internship</button>
+</div>
+</form>
+<p role="status" id="status">Retrieval only · Excerpts come directly from sources. No answers are generated.</p>
+<section aria-label="Source excerpts"></section>
+<footer>Independent portfolio demonstration. Unaffiliated with Massey University.</footer>
+</main>
+<script>
+const form = document.querySelector('form');
+const message = document.querySelector('#status');
+const results = document.querySelector('section');
+for (const example of document.querySelectorAll('#examples button')) {
+  example.addEventListener('click', () => {
+    form.querySelector('textarea').value = example.textContent;
+    form.requestSubmit(form.querySelector('button[value="search"]'));
+  });
+}
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const query = form.querySelector('textarea').value.trim();
+  results.replaceChildren();
+  if (!query) { message.textContent = 'Enter a question or keywords.'; return; }
+  const route = event.submitter?.value || 'ask';
+  const buttons = form.querySelectorAll('button');
+  buttons.forEach(button => button.disabled = true);
+  message.textContent = 'Searching approved sources…';
+  try {
+    const response = await fetch('/' + route, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({query})
+    });
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    message.textContent = data.mode === 'abstained'
+      ? 'I couldn’t find enough evidence to answer. Try different keywords or use Search.'
+      : data.results.length ? 'Retrieval only · Source excerpts' : 'No passages found.';
+    for (const {citation:c} of data.results) {
+      const item = document.createElement('article');
+      const link = document.createElement('a');
+      const url = new URL(c.source_url);
+      if (!['https:', 'http:'].includes(url.protocol)) continue;
+      if (c.page) url.hash = 'page=' + c.page;
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = c.source_id + ' · ' + (c.page ? 'Open PDF at page ' + c.page + ' ↗' : c.section);
+      const excerpt = document.createElement('p');
+      excerpt.textContent = c.text;
+      const meta = document.createElement('small');
+      meta.textContent = url.hostname + ' · Version ' + c.version;
+      item.append(link, excerpt, meta);
+      results.append(item);
+    }
+  } catch {
+    message.textContent = 'Source retrieval is unavailable. Please try again later.';
+  } finally {
+    buttons.forEach(button => button.disabled = false);
+  }
+});
+</script>
+</html>
